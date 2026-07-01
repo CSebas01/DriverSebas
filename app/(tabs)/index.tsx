@@ -9,53 +9,66 @@ import {
   ScrollView,
 } from "react-native";
 
-import api from "@/services/api";
 
 export default function HomeScreen() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [resultado, setResultado] = useState<any>(null);
 
-  async function solicitarViaje() {
-    if (!input.trim()) return;
+async function solicitarViaje() {
+  if (!input.trim()) return;
 
-    try {
-      setLoading(true);
+  try {
+    setLoading(true);
 
-      const response = await api.post(
-  "/webhook/845f8be5-caff-492d-ad91-0a48becdccad",
-  {
-    input,
-    sessionId: "mike_12345",
+    const response = await fetch(
+      "http://localhost:5678/webhook/845f8be5-caff-492d-ad91-0a48becdccad",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          input,
+          sessionId: "mike_12345",
+        }),
+      }
+    );
+
+    const responseData = await response.json();
+
+    console.log("Respuesta completa:", responseData);
+
+    const data = Array.isArray(responseData)
+      ? responseData[0]
+      : responseData;
+
+    console.log("Objeto que se mostrará:", data);
+
+    setResultado(data);
+
+  } catch (error) {
+    console.log(error);
+    alert("No fue posible conectar con n8n.");
+  } finally {
+    setLoading(false);
   }
-);
-
-console.log("Respuesta completa:", response.data);
-
-const data = Array.isArray(response.data)
-  ? response.data[0]
-  : response.data;
-
-console.log("Objeto que se mostrará:", data);
-
-setResultado(data);
-    } catch (error) {
-      console.log(error);
-      alert("No fue posible conectar con n8n.");
-    } finally {
-      setLoading(false);
-    }
-  }
+}
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Solicitar viaje</Text>
 
+ 
       <TextInput
+      //FUTURO CAMBIO, SOLO  PIDE A DONDE IR FALTA CAMBIAR
+      //ORIGEN, AL EJECUTAR SE HACE 2 VECES 
         style={styles.input}
         placeholder="A dónde vamos?..."
         value={input}
         onChangeText={setInput}
+        // CAMBIAR EL ORIGEN
+        // CAMBIAR ORIGEN//
       />
 
       <TouchableOpacity
