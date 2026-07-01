@@ -1,98 +1,151 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ActivityIndicator,
+  StyleSheet,
+  ScrollView,
+} from "react-native";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import api from "@/services/api";
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [resultado, setResultado] = useState<any>(null);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  async function solicitarViaje() {
+    if (!input.trim()) return;
+
+    try {
+      setLoading(true);
+
+      const response = await api.post(
+  "/webhook/845f8be5-caff-492d-ad91-0a48becdccad",
+  {
+    input,
+    sessionId: "mike_12345",
+  }
+);
+
+console.log("Respuesta completa:", response.data);
+
+const data = Array.isArray(response.data)
+  ? response.data[0]
+  : response.data;
+
+console.log("Objeto que se mostrará:", data);
+
+setResultado(data);
+    } catch (error) {
+      console.log(error);
+      alert("No fue posible conectar con n8n.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.title}>Solicitar viaje</Text>
+
+      <TextInput
+        style={styles.input}
+        placeholder="A dónde vamos?..."
+        value={input}
+        onChangeText={setInput}
+      />
+
+      <TouchableOpacity
+        style={styles.button}
+        onPress={solicitarViaje}
+        disabled={loading}
+      >
+        <Text style={styles.buttonText}>Solicitar</Text>
+      </TouchableOpacity>
+
+      {loading && (
+        <ActivityIndicator
+          size="large"
+          style={{ marginTop: 30 }}
+        />
+      )}
+
+      {resultado && (
+        <View style={styles.card}>
+          <Text style={styles.subtitle}>Mensaje</Text>
+          <Text>{resultado.mensaje}</Text>
+
+          <Text style={styles.subtitle}>
+            Conductor
+          </Text>
+          <Text>{resultado.conductor}</Text>
+
+          <Text style={styles.subtitle}>Auto</Text>
+          <Text>{resultado.auto}</Text>
+
+          <Text style={styles.subtitle}>
+            Distancia
+          </Text>
+          <Text>{resultado.distancia} km</Text>
+
+          <Text style={styles.subtitle}>
+            Tiempo estimado
+          </Text>
+          <Text>{resultado.tiempo}</Text>
+        </View>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flexGrow: 1,
+    padding: 20,
+    justifyContent: "center",
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+
+  title: {
+    fontSize: 28,
+    fontWeight: "bold",
+    marginBottom: 20,
+    textAlign: "center",
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+
+  input: {
+    borderWidth: 1,
+    borderColor: "#ccc",
+    borderRadius: 10,
+    padding: 15,
+    marginBottom: 20,
+  },
+
+  button: {
+    backgroundColor: "#2563EB",
+    padding: 15,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+
+  buttonText: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "bold",
+  },
+
+  card: {
+    marginTop: 30,
+    backgroundColor: "#F3F4F6",
+    padding: 20,
+    borderRadius: 10,
+  },
+
+  subtitle: {
+    marginTop: 12,
+    fontWeight: "bold",
+    fontSize: 16,
   },
 });
